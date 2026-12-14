@@ -119,8 +119,12 @@ export function Menu() {
             {page === 'Journey' && (
               <>
                 <p>
-                  Drift with your pointer, touch or WASD. Hold the screen or Space and move up or down to
-                  meet the diamond. Release when the ring glows. Hold Shift to boost.
+                  Hold the screen or Space. Match the diamond by sliding up or down, or tap ↑ / ↓.
+                  Release in harmony to send a wave. Fill the wave counter to advance.
+                </p>
+                <p>
+                  Hold two extra beats for the Worship Harp (Psalm 33:2). After Ash Nave, sweep sideways
+                  or hold ← / → in harmony to play the lyre. Collect four companion lamps along the way.
                 </p>
                 {realms.map((r, i) => {
                   const locked = i > 0 && !(state.awake & (1 << (i - 1)))
@@ -199,6 +203,17 @@ export function Menu() {
             )}
             {page === 'Credits' && (
               <>
+                <p>
+                  Built by NLT143 RESEARCH and{' '}
+                  <a
+                    className="credit"
+                    href="https://x.com/davidtphung"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    @davidtphung
+                  </a>
+                </p>
                 <p>
                   A musical pilgrimage in five movements. Each colossus is made of 958 individual shards.
                   Each voice is synthesized in your browser.

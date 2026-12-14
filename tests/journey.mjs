@@ -11,6 +11,17 @@ try {
   await page.addInitScript(() => {
     window.samples = 0
     window.contexts = 0
+    window.plucks = []
+    const makeOscillator = AudioContext.prototype.createOscillator
+    AudioContext.prototype.createOscillator = function () {
+      const osc = makeOscillator.call(this)
+      const bend = osc.frequency.exponentialRampToValueAtTime.bind(osc.frequency)
+      osc.frequency.exponentialRampToValueAtTime = (hz, t) => {
+        window.plucks.push(hz)
+        return bend(hz, t)
+      }
+      return osc
+    }
     window.AudioContext = class extends AudioContext {
       constructor(...args) {
         super(...args)
@@ -35,14 +46,29 @@ try {
   await page.keyboard.up('KeyD')
   assert(!start.equals(await page.screenshot({ path: 'tests/scene.jpg', type: 'jpeg' })))
   console.log('WebGL rendered; input dispatched')
-  async function sing(note) {
+  async function sing(note, instrument) {
     await page.mouse.move(360, 265)
     await page.mouse.down()
     await page.mouse.move(360, 265 - (108 * note) / 7)
     await page.waitForSelector('canvas[data-resonant=true]', { timeout: 8000 })
+    if (instrument === 'harp') {
+      await page.waitForSelector('canvas[data-power=true]')
+      await page.screenshot({ path: 'tests/harp.jpg' })
+      assert.match(await page.locator('#hint').innerText(), /Harp ready/)
+    }
+    if (instrument === 'lyre') {
+      const before = await page.evaluate(() => window.plucks.length)
+      await page.mouse.move(635, 265 - (108 * note) / 7, { steps: 8 })
+      await page.waitForFunction((n) => window.plucks.length >= n + 5, before)
+      await page.screenshot({ path: 'tests/lyre.jpg' })
+    }
     await page.mouse.up()
   }
-  await sing(0)
+  await sing(0, 'harp')
+  await page.waitForFunction(() => window.plucks.filter((hz) => hz > 120).length >= 24, null, {
+    timeout: 4000,
+  })
+  await page.getByText('1 / 2 waves · 1 lamp', { exact: true }).waitFor()
   assert(await page.evaluate(() => window.samples > 0))
   console.log('No context before Enter, FFT signal after singing')
   await sing(2)
@@ -55,7 +81,8 @@ try {
   console.log('Warp to Glass Sea complete')
   for (const [i, notes] of [[-2, 2, 4], [2, 0, -2], [-2, 2, 5, 0], [0]].entries()) {
     await page.screenshot({ path: `tests/realm${i + 1}.jpg` })
-    for (const note of notes) await sing(note)
+    assert.match(await page.locator('#waves').innerText(), new RegExp(`${i + 2} lamps`))
+    for (const [j, note] of notes.entries()) await sing(note, i === 0 && j === 0 ? 'lyre' : undefined)
     if (i < 3)
       await page.waitForSelector(`canvas[data-phase=drift][data-realm="${i + 2}"]`, { timeout: 45000 })
     console.log(`Realm ${i + 2} awakened`)

@@ -2,6 +2,8 @@
 
 [Play Lantern Choir](https://sere.davidtphung.com/lantern-choir/) · [Source](https://github.com/davidtphung/lantern-choir)
 
+Built by NLT143 RESEARCH and [@davidtphung](https://x.com/davidtphung). Read the [game design, level walkthrough and production lifecycle](DESIGN.md).
+
 A five-realm musical flight through the void. The static Astro 6.3 shell mounts one client-only React island. Three.js renders the world and a custom HDR compositor; Zustand handles progression, GSAP and Lenis direct motion and scrolling, and Web Audio and Tone.js create the score. No API keys or external asset services are needed.
 
 ## Run locally
@@ -25,8 +27,9 @@ Select **Advent reflections** on the title screen for a quiet alternative to the
 
 1. Choose **Enter the Void**. For keyboard-only play, Tab to the button, then press Enter. The audio graph is created by this action.
 2. Drift with the pointer, touch or WASD. Hold the screen, mouse or Space to sing. Each phrase starts from D. Slide vertically, turn the wheel, hold W/S, or tap ↑/↓ one semitone at a time. In mic mode, hum instead, still holding to sing. Octaves are interchangeable.
-3. Bring the pitch marker to the diamond, hold it through a beat and release when the ring fills. A missed note costs nothing. The first crossing offers motion and flash controls. Escape opens the menu; visited realms can be replayed. Progress lasts for this page session.
-4. After the final chord, choose **Explore**. Steer with your pointer; use WASD to move, Q/E to descend/ascend and Shift to boost.
+3. Bring the pitch marker to the diamond. Release in harmony to send a wave. A miss costs nothing. In Ash Nave, send D by holding still, then E by holding Space and tapping ↑ twice. The first crossing offers motion and flash controls. Escape opens the menu; visited realms can be replayed. Progress lasts for this page session.
+4. Hold in harmony for two extra beats to open the pipe organ and charge the Worship Harp. Release to strum. Once you clear Ash Nave, sweep horizontally or hold ← / → while locked to play a five-string lyre. Each of the first four clears adds a companion lamp.
+5. After the final chord, choose **Explore**. Steer with your pointer or ← / →; use WASD to move, Q/E to descend/ascend and Shift to boost. The ring of organ pipes marks the edge of The Quiet.
 
 Flashing light and rapid movement occur in the default crossing. For a fade without flashes, enable **Reduced motion**. The OS preference is used at launch.
 

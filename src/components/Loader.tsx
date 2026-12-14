@@ -97,6 +97,12 @@ export function Intro({ enter }: { enter: () => void }) {
         </svg>
         Headphones recommended
       </div>
+      <footer className="byline">
+        Built by NLT143 RESEARCH and{' '}
+        <a href="https://x.com/davidtphung" target="_blank" rel="noopener noreferrer">
+          @davidtphung
+        </a>
+      </footer>
     </main>
   )
 }

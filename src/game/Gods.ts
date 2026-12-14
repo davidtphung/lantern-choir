@@ -4,6 +4,7 @@ import { realms } from '../config/realms'
 import { glow } from './Player'
 import vertexShader from '../shaders/god.vert.glsl'
 import fragmentShader from '../shaders/god.frag.glsl'
+import aureole from '../shaders/aureole.glsl'
 
 const COUNT = 958
 export async function sculpture(index: number) {
@@ -48,11 +49,19 @@ export class God extends T.Group {
     }
     this.add(body)
     const gold = new T.MeshBasicMaterial({ color: new T.Color(r.light).multiplyScalar(1.45) })
-    for (const radius of [1.6, 1.68, 2.35, 3.28]) {
-      const halo = new T.Mesh(new T.TorusGeometry(radius, 0.012, 5, 144), gold)
-      halo.position.set(0, 5.5, -0.95)
-      this.add(halo)
-    }
+    const halo = new T.Mesh(
+      new T.PlaneGeometry(9.4, 9.4),
+      new T.ShaderMaterial({
+        uniforms: { time: this.uniforms.time, wake: this.uniforms.wake, tint: this.uniforms.light },
+        transparent: true,
+        depthWrite: false,
+        blending: index === 4 ? T.NormalBlending : T.AdditiveBlending,
+        vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: aureole,
+      }),
+    )
+    halo.position.set(0, 5.5, -1.35)
+    this.add(halo)
     const rays = new T.InstancedMesh(new T.OctahedronGeometry(), gold, 108)
     for (let i = 0; i < 108; i++) {
       const a = (i * Math.PI) / 54

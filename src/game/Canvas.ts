@@ -14,6 +14,7 @@ import { Warp } from './Warp'
 import { audio, stopAudio } from '../audio/AudioEngine'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { AdventWorld } from './AdventWorld'
+import { confine } from './Quiet'
 
 export function dispose(root: T.Object3D) {
   root.traverse((obj) => {
@@ -80,7 +81,7 @@ export function run(canvas: HTMLCanvasElement) {
     scene.fog = new T.FogExp2(r.haze, r.fog)
     skyMat.uniforms.night.value.set(r.night)
     skyMat.uniforms.haze.value.set(r.haze)
-    rig.reset(r.path[0], r.path[1])
+    rig.reset(r.path[0], r.path[1], !!world.sanctuary)
     input.reset()
     detail()
     set({ realm: index })
@@ -117,7 +118,7 @@ export function run(canvas: HTMLCanvasElement) {
   function resize() {
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 0.85 : 1.5))
+    renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1 : get().quality === 'High' ? 2 : 1.65))
     renderer.setSize(innerWidth, innerHeight)
     fx.resize(canvas.width, canvas.height, low)
     detail()
@@ -128,23 +129,18 @@ export function run(canvas: HTMLCanvasElement) {
     time = 0,
     worldTime = 0
   const input = new Input(canvas, () => {
-    if (!world) return
+    if (!world || world.pitch.flight) return
+    const { sounding, held, resonant, powered } = world.pitch
     const hit = world.sing(player.getWorldPosition(new T.Vector3()))
     canvas.dataset.resonant = 'false'
-    audio?.release(world.pitch.value, hit)
-    if (hit && world.pitch.complete && get().phase === 'drift') {
-      if (world.index === 4) world.gather(archive)
-      set({
-        phase: world.index === 4 ? 'choir' : get().warned ? 'warp' : 'warning',
-        awake: get().awake | (1 << world.index),
-      })
-    }
+    audio?.release(sounding, hit || resonant, held, powered)
   })
   const unsubscribe = useGame.subscribe((state, prev) => {
     if (state.menu && !prev.menu) {
       input.reset()
       if (world) world.pitch.charge = world.pitch.held = 0
       audio?.singer.sing(293.66, 0)
+      audio?.harmony.silence()
     }
     if (state.quality !== prev.quality) {
       low =
@@ -228,7 +224,21 @@ export function run(canvas: HTMLCanvasElement) {
     time += dt
     input.tick(dt)
     const pitch = world.pitch
-    pitch.update(time, dt, input.held, input.held && audio ? audio.pitch(input.pitch) : input.pitch)
+    if (pitch.advanceWave(dt) && pitch.complete && get().phase === 'drift') {
+      input.reset()
+      audio?.harmony.silence()
+      if (world.index === 4) world.gather(archive)
+      set({
+        phase: world.index === 4 ? 'choir' : get().warned ? 'warp' : 'warning',
+        awake: get().awake | (1 << world.index),
+      })
+    }
+    pitch.update(
+      audio?.ctx.currentTime ?? time,
+      dt,
+      input.held,
+      input.held && audio ? audio.pitch(input.pitch) : input.pitch,
+    )
     const settling = warp.t >= 5 && warp.t < 8.5
     const tempo = settling ? 0.28 + 0.72 * T.MathUtils.smoothstep(warp.t, 5, 8.5) : 1
     worldTime += dt * tempo * (get().reduced ? 0.46 : 1)
@@ -239,10 +249,25 @@ export function run(canvas: HTMLCanvasElement) {
     rig.update(dt * tempo, worldTime, input)
     if (get().phase === 'choir') {
       const settle = T.MathUtils.smoothstep(world.finale, 0, 6)
-      camera.position.z = T.MathUtils.lerp(camera.position.z, Math.max(19, 15 / camera.aspect), settle)
+      camera.position.z = T.MathUtils.lerp(
+        camera.position.z,
+        T.MathUtils.clamp(15 / camera.aspect, 19, 28),
+        settle,
+      )
       camera.lookAt(0, 3.3, 0)
     }
-    player.update(worldTime, rig.offset, camera.aspect, pitch.charge)
+    if (world.sanctuary) {
+      const edge = confine(camera.position, rig.velocity)
+      if (get().phase === 'explore') {
+        camera.position.y = Math.max(camera.position.y, 0.48 - 3.4 * Math.sin(camera.rotation.x))
+        const guide = document.getElementById('explore-guide')
+        if (guide) guide.dataset.edge = String(edge > 0.66)
+      }
+      world.sanctuary.update(get().phase === 'choir' ? 0.72 : pitch.energy, edge, pitch.beat)
+    }
+    player.update(worldTime, rig.offset, camera.aspect, pitch.charge, pitch.blend, pitch.beat)
+    player.ensemble(get().awake, pitch.energy, pitch.beat, worldTime, get().reduced || get().gentle)
+    canvas.dataset.power = String(pitch.powered)
     player.visible = get().phase !== 'choir' || world.finale < 2
     if (get().phase === 'choir') player.position.y -= T.MathUtils.smoothstep(world.finale, 0, 2) * 1.7
     if (get().phase === 'drift') {
@@ -257,8 +282,9 @@ export function run(canvas: HTMLCanvasElement) {
     warp.update(dt, time, camera, player, fx, input.boost, !!stage || landed)
     if (audio)
       fx.uniforms.bands.value.copy(
-        audio.update(world.index, camera.position, warp.t, pitch.value, pitch.charge),
+        audio.update(world.index, camera.position, warp.t, pitch, rig.offset.x),
       )
+    fx.link(player, world.shrine, camera, pitch, get().phase === 'drift', get().reduced || get().gentle)
     if (warp.t >= 5 && stage) {
       install(stage)
       stage = undefined

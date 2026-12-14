@@ -4,7 +4,10 @@ import { tuning } from '../config/tuning'
 import { God } from './Gods'
 import { Pitch } from './Pitch'
 import pulse from '../shaders/pulse.glsl'
+import nave from '../shaders/nave.glsl'
+import { beatSeconds } from '../audio/Harmony'
 import { batch, sea, orchard, throne, doorway } from './Architecture'
+import { Quiet } from './Quiet'
 function basilica(root: T.Group) {
   const pillars: number[][] = [],
     ribs: number[][] = [],
@@ -81,7 +84,7 @@ function particles(index: number) {
       vec4 v=modelViewMatrix*vec4(p,1.);
       gl_Position=projectionMatrix*v;
       life=(.62+.38*sin(time*2.+p.z))*smoothstep(0.,3.,-v.z);
-      gl_PointSize=clamp((kind==2.?125.:48.)/max(1.,-v.z),1.,18.);
+      gl_PointSize=clamp((kind==2.?125.:37.)/max(1.,-v.z),1.,14.);
     }`,
       fragmentShader: `varying float life;uniform vec3 light;uniform float kind,time;
     void main(){
@@ -107,6 +110,9 @@ export class World extends T.Group {
   water?: ReturnType<typeof sea>
   singers: God[] = []
   finale = 0
+  sanctuary?: Quiet
+  private accord = { value: 0 }
+  private delivering = false
   constructor(
     public index: number,
     data: Float32Array,
@@ -120,16 +126,26 @@ export class World extends T.Group {
     if (index === 1) this.water = sea(this)
     if (index === 2) orchard(this)
     if (index === 3) throne(this)
-    if (index === 4) doorway(this)
+    if (index === 4) {
+      doorway(this)
+      this.sanctuary = new Quiet()
+      this.add(this.sanctuary)
+    }
     const sun = new T.DirectionalLight(r.light, 2.1)
     sun.position.set(-3, 6, -4)
     this.add(this.god, this.motes, this.wave, sun, new T.HemisphereLight(r.haze, 0x2d2440, 1.5))
     const floor = new T.Mesh(
       new T.PlaneGeometry(150, 150),
-      new T.MeshStandardMaterial({ color: r.stone, emissive: index === 4 ? '#eeeae0' : '#000000' }),
+      index === 0
+        ? new T.ShaderMaterial({
+            uniforms: { time: this.motes.material.uniforms.time, accord: this.accord },
+            vertexShader: `varying vec3 world;void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`,
+            fragmentShader: nave,
+          })
+        : new T.MeshStandardMaterial({ color: r.stone, emissive: index === 4 ? '#eeeae0' : '#000000' }),
     )
     floor.rotation.x = -Math.PI / 2
-    floor.position.y = -1
+    floor.position.y = index === 0 ? -0.12 : -1
     this.add(floor)
     for (let i = 0; i < r.notes.length; i++) {
       const ring = new T.Mesh(
@@ -174,10 +190,12 @@ export class World extends T.Group {
     this.age = 0
     this.strength = this.pitch.charge
     this.god.uniforms.source.value.copy(source)
-    return this.pitch.release()
+    this.delivering = this.pitch.release()
+    return this.delivering
   }
   update(time: number, dt: number) {
     const p = this.pitch
+    this.accord.value = p.blend * (0.68 + 0.32 * p.beat)
     if (this.water) this.water.material.uniforms.clock.value = time
     if (this.singers.length) {
       this.finale += dt
@@ -187,7 +205,8 @@ export class World extends T.Group {
         s.update(time + i, amount)
       })
     }
-    this.god.update(time, p.step / p.realm.notes.length + p.charge * 0.18)
+    this.god.update(time, p.step / p.realm.notes.length + p.charge * 0.12 + this.accord.value * 0.36)
+    this.god.heart.scale.multiplyScalar(1 + 0.18 * p.beat + 0.25 * p.blend)
     this.motes.material.uniforms.time.value = time
     this.shrine.children.forEach((child, i) => {
       const ring = child as T.Mesh<T.TorusGeometry, T.MeshBasicMaterial>
@@ -199,13 +218,19 @@ export class World extends T.Group {
     this.age += dt
     const source = this.god.uniforms.source.value,
       life = Math.min(1, this.age / 1.4)
-    const radius = life * (6 + this.strength * 42)
+    const travel = this.delivering ? 1 - p.flight / beatSeconds : life
+    const radius = this.delivering
+      ? source.distanceTo(this.shrine.position) * travel
+      : life * (6 + this.strength * 42)
     this.god.uniforms.radius.value = life < 1 ? radius : -99
     this.ripple.visible = life < 1
     this.ripple.material.uniforms.life.value = life
-    this.ripple.scale.setScalar(0.1 + radius * 0.35)
+    this.ripple.scale.setScalar(
+      0.1 + (this.delivering ? 1.6 * travel + Math.max(0, this.age - beatSeconds) * 6 : radius * 0.35),
+    )
     this.ripple.position.copy(source)
-    this.ripple.position.z -= radius
+    if (this.delivering) this.ripple.position.lerp(this.shrine.position, travel)
+    else this.ripple.position.z -= radius
     this.wave.position.copy(this.ripple.position)
     this.wave.intensity = 180 * (1 - life)
   }

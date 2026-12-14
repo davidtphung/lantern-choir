@@ -10,12 +10,13 @@ export class CameraRig {
   path!: CatmullRomCurve3
   aim = new Vector3()
   velocity = new Vector3()
-  reset(bend: number, rise: number) {
+  reset(bend: number, rise: number, sanctuary: boolean) {
     this.progress = 0
+    this.velocity.set(0, 0, 0)
     this.offset.set(0, 0)
     this.path = new CatmullRomCurve3(
       [
-        [0, 2, 34],
+        [0, 2, sanctuary ? 28 : 34],
         [bend, 2.6, 26],
         [-bend * 0.6, 3 + rise, 19],
         [0, 3, 12],
@@ -28,20 +29,19 @@ export class CameraRig {
     offset.lerp(input.target, 1 - Math.exp(-dt * tuning.damping))
     if (get().phase === 'explore') {
       const key = (k: string) => Number(input.keys.has(k))
-      camera.rotateY(-offset.x * dt * 1.3 * m)
       camera.rotation.reorder('YXZ')
-      camera.rotation.x = offset.y * 1.13 * m
+      camera.rotation.y += (-offset.x + key('ArrowLeft') - key('ArrowRight')) * dt * 1.3 * m
+      camera.rotation.x = offset.y * 0.73 * m
       const direction = this.aim.set(
         key('KeyD') - key('KeyA'),
         key('KeyE') - key('KeyQ'),
-        key('KeyS') - key('KeyW') - (input.boost || input.held ? 1 : 0),
+        key('KeyS') - key('KeyW') - (input.held && !key('KeyW') ? 1 : 0),
       )
       this.velocity.lerp(
         direction.applyQuaternion(camera.quaternion).multiplyScalar(input.boost ? 12 : 5),
         1 - Math.exp(-dt * 3),
       )
-      camera.position.addScaledVector(this.velocity, dt).clampScalar(-32, 32)
-      camera.position.y = Math.max(0.5, camera.position.y)
+      camera.position.addScaledVector(this.velocity, dt)
       return
     }
     this.progress = Math.min(1, this.progress + dt * (input.boost ? 0.22 : 0.068))

@@ -26,7 +26,15 @@ try {
     await page.waitForTimeout(1950)
     await page.screenshot({ path: `tests/${name}.jpg`, quality: 91 })
     if (name !== 'fallback') {
+      const profile = page.getByRole('link', { name: '@davidtphung' })
+      assert.equal(await profile.getAttribute('href'), 'https://x.com/davidtphung')
+      await profile.click({ trial: true })
       await page.getByLabel('Open menu').click()
+      await page.getByText('Credits', { exact: true }).click()
+      assert.equal(
+        await page.locator('dialog a.credit').getAttribute('href'),
+        'https://x.com/davidtphung',
+      )
       await page.getByText('Settings', { exact: true }).click()
       assert.equal(await page.getByLabel('Reduced motion').isChecked(), name === 'phone')
       await page.getByLabel('Reduce flashing').click()

@@ -5,6 +5,8 @@ import { get, set, useGame } from '../store/gameState'
 import { tuning } from '../config/tuning'
 import { realms } from '../config/realms'
 import type { Vector3 } from 'three'
+import type { Pitch } from '../game/Pitch'
+import { Harmony, noteHz } from './Harmony'
 
 export class AudioEngine {
   ctx = new AudioContext()
@@ -14,6 +16,7 @@ export class AudioEngine {
   singer = new Voice(this.ctx, this.mix, 220)
   god = this.panner()
   shrine = this.panner()
+  harmony = new Harmony(this.ctx, this.mix, this.shrine)
   tone = import('tone').then((T) => {
     T.setContext(new T.Context(this.ctx))
     return T
@@ -121,7 +124,7 @@ export class AudioEngine {
       osc.stop(b)
     }
   }
-  update(index: number, position: Vector3, warp: number, note: number, charge: number) {
+  update(index: number, position: Vector3, warp: number, pitch: Pitch, steering: number) {
     const t = this.ctx.currentTime,
       final = get().phase === 'choir'
     if (this.stems?.index !== index) {
@@ -137,8 +140,15 @@ export class AudioEngine {
       glide(p.positionZ, -position.z + (p === this.god ? 0 : 3), t)
     }
     const volume = warp > 0 && warp < 5 ? 0 : final ? 0.3 : 1
-    this.stems.update(Math.max(0, 1 - position.z / 36), charge, volume)
-    this.singer.sing(293.66 * 2 ** ((note * 7) / 12), charge * tuning.voice)
+    this.stems.update(Math.max(0, 1 - position.z / 36), pitch.charge, volume * (1 - pitch.blend * 0.58))
+    this.singer.sing(noteHz(pitch.sounding), pitch.charge * tuning.voice)
+    this.harmony.update(
+      pitch,
+      steering,
+      get().phase === 'drift' || get().phase === 'explore',
+      Boolean(get().awake & 1),
+      final,
+    )
     if (final && !this.chorus.length) {
       realms.forEach((r, i) => {
         if (!(get().awake & (1 << i))) return
@@ -150,26 +160,25 @@ export class AudioEngine {
         this.chorus.push(voice)
       })
     } else if (!final && this.chorus.length) {
+      this.harmony.silence()
       this.chorus.forEach((v) => v.dispose())
       this.chorus = []
     }
     return this.spectrum.sample()
   }
-  release(note: number, hit: boolean) {
-    if (hit) this.stems?.answer(293.66 * 2 ** ((note * 7) / 12))
-    this.singer.sing(293.66 * 2 ** ((note * 7) / 12), 0)
-    this.stems?.strike(
-      1,
-      293.66 * 2 ** ((note * 7) / 12) * (hit ? 2 : 1),
-      this.ctx.currentTime,
-      hit ? 3 : 0.8,
-      0.58,
-    )
+  release(note: number, hit: boolean, held: number, powered: boolean) {
+    const hz = noteHz(note)
+    if (hit) {
+      this.stems?.answer(hz)
+      this.harmony.release(hz, held, powered)
+    } else this.stems?.strike(1, hz, this.ctx.currentTime, 0.8, 0.42)
+    this.singer.sing(hz, 0)
   }
   dispose() {
     void this.microphone(false)
     this.unsubscribe()
     this.stems?.dispose()
+    this.harmony.dispose()
     this.singer.dispose()
     this.chorus.forEach((v) => v.dispose())
     void this.ctx.close()

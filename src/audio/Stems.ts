@@ -2,6 +2,7 @@ import type * as Tone from 'tone'
 import { gain, glide, Voice } from './Voice'
 import { realms } from '../config/realms'
 import { tuning } from '../config/tuning'
+import { beatSeconds, nextBeat } from './Harmony'
 
 export class Stems {
   layers: GainNode[]
@@ -11,6 +12,7 @@ export class Stems {
   private beat = 0
   private pluck?: Tone.PolySynth<Tone.Synth>
   private closed = false
+  private roots: number[] = []
   constructor(
     private ctx: AudioContext,
     public index: number,
@@ -20,7 +22,7 @@ export class Stems {
   ) {
     const { root, stems } = realms[index]
     this.layers = stems.map((_, i) => gain(ctx, i < 2 ? god : shrine))
-    this.next = ctx.currentTime + (index === 4 ? 3.6 : 0.22)
+    this.next = nextBeat(ctx.currentTime + (index === 4 ? 3.6 : 0))
     const voices =
       stems[1] === 'solo' ? [1] : stems[1] === 'chorus' ? [0.5, 1, 1.5, 2, 2.003] : [1, 1.004, 1.5]
     for (const ratio of voices) {
@@ -28,6 +30,7 @@ export class Stems {
       v.vowel(0.22)
       v.sing(root * ratio, 0.84 / Math.sqrt(voices.length))
       this.choir.push(v)
+      this.roots.push(root * ratio)
     }
     for (const ratio of [0.5, 0.502, 1.5]) {
       const osc = ctx.createOscillator()
@@ -72,9 +75,9 @@ export class Stems {
       ),
     )
     if (t + 0.1 < this.next || this.index === 4 || !vol) return
-    const start = Math.max(t + 0.02, this.next)
+    const start = this.next < t ? nextBeat(t) : this.next
     const step = this.beat++ % 16
-    this.next = start + 0.625
+    this.next = start + beatSeconds
     if (step % 4 === 0) this.choir.forEach((v) => v.vowel(0.1 + Math.random() * 0.65, start))
     if (Math.random() < 0.36) return
     const arp = [1, 1.5, 2, 2.25, 1.5, 1.3333, 1, 1.5]
@@ -90,13 +93,13 @@ export class Stems {
     }
   }
   answer(hz: number) {
-    const t = this.ctx.currentTime
+    const t = nextBeat(this.ctx.currentTime, 2)
     this.choir.forEach((v, i) => {
-      const onset = t + 0.16 * i
+      const onset = t + (beatSeconds / 4) * i
       v.vowel(0.72, onset)
       v.source.frequency.cancelScheduledValues(t)
       glide(v.source.frequency, hz * (i % 2 ? 0.75 : 0.5), onset, 0.34)
-      glide(v.source.frequency, realms[this.index].root * [1, 1.004, 1.5, 2, 2.003][i], onset + 1.6, 0.6)
+      glide(v.source.frequency, this.roots[i], onset + 1.6, 0.6)
     })
   }
   strike(layer: number, hz: number, start: number, length: number, volume: number, drop = false) {

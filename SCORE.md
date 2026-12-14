@@ -12,6 +12,12 @@ Each realm has five gain buses. The first two (a beating drone and a formant cho
 
 The warp cuts the sustained sources to make space for a reverse-envelope noise swell and a rising, filtered saw. A short falling sine carries the impact. The destination sounds through the shared room as the last energy of the tunnel decays. The analyser reads the mix before the master volume, so a muted journey still animates. Microphone samples are analysed locally, never recorded, sent or routed to the speakers.
 
+## Playing the choir
+
+The lantern, reference voice and harmony use the Web Audio clock. On a lock, three additional singers enter below and above the target. Steering changes the vowel and the balance of these voices. The electronic response is a short FM tone sequence whose brightness and spacing follow lateral movement.
+
+Six synthesized pipe ranks share a filtered wind sound and a gradual swell. Two more beats of unbroken harmony open the Worship Harp: a six-note ascending or descending arpeggio on release. The lyre is a separate five-zone instrument, available after the first crossing. Its strings have a faster attack and shorter high partials. Both instruments are synthesized locally without sample libraries.
+
 ## Advent vigil
 
 The separate prayer mode has no metronome or impact sounds. Each sanctuary chooses a seven-to-thirteen-second breathing period, a small tuning offset and one of four chord families. Five registers sing in pairs with independent vibrato, stereo placement and changing vowels. Chance determines staggered entrances and which upper voices fall silent. Every fourth phrase thins to the low voices, followed by a longer rest. Two quiet, slightly offset electronic tones sweep through a bandpass filter like the afterimage of a scan line. The score draws on John Cage’s use of chance and silence and Nam June Paik’s experiments with electronic signals. It uses no recordings of their work.
