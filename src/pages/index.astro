@@ -1,0 +1,23 @@
+---
+import Experience from '../components/Experience'
+import '../styles.css'
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+    <meta name="theme-color" content="#050507"/>
+    <meta name="description" content="A musical journey through five sleeping realms. Drift, sing, and awaken the Lantern Choir."/>
+    <title>Lantern Choir — A sonic pilgrimage</title>
+    <link rel="icon" href="./sigil.svg"/>
+    <link rel="preload" href="./nave.webp" as="image" media="(orientation:landscape)"/>
+    <link rel="preload" href="./portrait.webp" as="image" media="(orientation:portrait)"/>
+  </head>
+  <body>
+    <Experience client:only="react">
+      <div class="loading" slot="fallback"><span class="point"></span></div>
+    </Experience>
+    <noscript><main class="fallback"><h1>Lantern Choir</h1><p>Sing five sleeping gods awake on a journey through light and sound. Enable JavaScript and WebGL 2 to play.</p></main></noscript>
+  </body>
+</html>

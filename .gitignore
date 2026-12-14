@@ -1,0 +1,9 @@
+node_modules
+.astro
+.vercel
+dist
+pages-build
+.DS_Store
+.env*
+.playwright-cli
+tests/*.jpg

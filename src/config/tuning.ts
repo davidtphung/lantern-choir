@@ -1,0 +1,15 @@
+export const tuning = {
+  warpDuration: 8.5,
+  maxFov: 110,
+  streakLength: 1.8,
+  bloom: 0.62,
+  particles: 3400,
+  streaks: 1700,
+  damping: 3.6,
+  pitchTolerance: 0.19,
+  chargeTime: 1.1,
+  master: 0.65,
+  voice: 0.085,
+  stems: 0.145,
+  warp: 0.26,
+}

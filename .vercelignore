@@ -1,0 +1,4 @@
+tests
+dist
+.astro
+node_modules
